@@ -102,14 +102,12 @@ These examples use an operating systems lecture on CPU scheduling. Upload your o
 ### An answer with a page citation
 
 The assistant explains how the scheduler selects a process from the ready queue and cites page 6 of *Lecture 9 CPU Scheduling 1.pdf*.
-
-![CPU scheduling explanation with a citation to page 6 of the uploaded lecture](assets/cpu-scheduling.webp)
+![CPU Scheduling Answer](assets/Screenshot%202026-12-12%20232053.png)
 
 ### A question outside the lecture
 
 When asked for the current time in New York, the assistant says it lacks enough information to answer.
-
-![The assistant acknowledges that the lecture cannot answer a live time question](assets/out-of-scope.webp)
+![Out of Scope Question](assets/Screenshot%202026-12-12%20232129.png)
 
 ## Reading the code
 
