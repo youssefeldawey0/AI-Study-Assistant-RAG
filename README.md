@@ -104,7 +104,7 @@ Use a lecture on CPU scheduling and ask the first two questions in sequence.
 | Clear the chat, then ask “What time is it in New York?” | The assistant should acknowledge that the lecture lacks live time information. |
 
 ## Demo
-
+link if you need to try  demo:https://ai-study-assistant-rag-3cujibtj78cu6h2cwrcktq.streamlit.app/
 These screenshots show the earlier interface. The current version displays pages in **View Retrieved Sources** below each response.
 
 ### An answer with a page citation
