@@ -41,18 +41,62 @@ def main():
 
     print(f"RAG ready! Model: {model_name}")
 
+    # Initialize chat history
+    history = []
+
     while True:
+
         question = input("\nAsk a question (or type exit): ").strip()
 
         if question.lower() == "exit":
             break
 
+        if question.lower() == "clear":
+            history.clear()
+            print("Chat history cleared.")
+            continue
+
         if not question:
             continue
 
         try:
-            answer = ask(question, retriever, chain)
+            answer, docs = ask(
+                question,
+                retriever,
+                chain,
+                history=history,
+                return_sources=True
+            )
+
             print("\nAnswer:", answer)
+
+            # Display retrieved sources
+            print("\nRetrieved Sources:")
+
+            for i, doc in enumerate(docs, start=1):
+
+                file_name = Path(doc.metadata["source"]).name
+                page_number = doc.metadata["page"]
+
+                print(f"\nSource {i}")
+                print(f"File: {file_name}")
+                print(f"Page: {page_number}")
+                print(doc.page_content)
+                print("-" * 50)
+
+            # Update chat history
+            history.append({
+                "role": "user",
+                "content": question
+            })
+
+            history.append({
+                "role": "assistant",
+                "content": answer
+            })
+
+            # Keep the last 3 conversation turns
+            history = history[-6:]
 
         except Exception as error:
             print("Request failed:", error)
