@@ -1,7 +1,7 @@
 [project]
 name = "ai-study-assistant"
 version = "0.1.0"
-description = "Add your description here"
+description = "An AI-powered study assistant using Retrieval-Augmented Generation (RAG), LangChain, FAISS, and Groq to answer questions from uploaded lecture PDFs with source citations."
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
