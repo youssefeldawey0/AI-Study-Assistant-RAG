@@ -36,13 +36,3 @@ def load_and_split(uploaded_file):
     print(f"Loaded {len(documents)} pages and created {len(chunks)} chunks.")
 
     return chunks
-
-    # 2. Split the documents into small chunks (characters).
-    splitter = RecursiveCharacterTextSplitter(
-        chunk_size=500,
-        chunk_overlap=100,
-    )
-    chunks = splitter.split_documents(documents)
-
-    print(f"Loaded {len(documents)} pages and created {len(chunks)} chunks.")
-    return chunks
