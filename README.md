@@ -1,5 +1,7 @@
 # AI Study Assistant | Simple RAG with LangChain and Groq
 
+Live demo: https://ai-study-assistant-rag-3cujibtj78cu6h2cwrcktq.streamlit.app/
+
 Upload lecture PDFs, ask questions and inspect the passages behind each answer. The assistant uses retrieval-augmented generation (RAG) with local Hugging Face embeddings, FAISS and GPT-OSS 120B via Groq.
 
 Ask **“What is CPU scheduling?”** and then **“Explain it with an example.”** The assistant uses up to three previous exchanges to interpret follow-ups. Open **View Retrieved Sources** to compare the answer with the original text and PDF page numbers.
