@@ -89,11 +89,29 @@ if st.session_state.retriever is None:
     st.stop()
 
 
-# Display chat history
+# Display chat history and retrieved sources
 for message in st.session_state.messages:
 
     with st.chat_message(message["role"]):
+
         st.markdown(message["content"])
+
+        if message.get("sources"):
+
+            with st.expander("📖 View Retrieved Sources"):
+
+                for i, doc in enumerate(message["sources"], start=1):
+
+                    file_name = Path(doc.metadata["source"]).name
+                    page_number = doc.metadata["page"]
+
+                    st.markdown(f"**Source {i}**")
+                    st.text(f"File: {file_name}")
+                    st.text(f"Page: {page_number}")
+
+                    st.text(doc.page_content)
+
+                    st.divider()
 
 
 # Student question
@@ -101,9 +119,16 @@ question = st.chat_input("Ask anything about your lectures...")
 
 if question and question.strip():
 
-    st.session_state.messages.append(
-        {"role": "user", "content": question}
-    )
+    question = question.strip()
+
+    # Prepare the last 3 conversation turns.
+    history = [
+        {
+            "role": message["role"],
+            "content": message["content"]
+        }
+        for message in st.session_state.messages[-6:]
+    ]
 
     with st.chat_message("user"):
         st.markdown(question)
@@ -113,17 +138,35 @@ if question and question.strip():
         with st.spinner("Finding an answer..."):
 
             try:
-                answer = ask(
+                answer, docs = ask(
                     question,
                     st.session_state.retriever,
                     st.session_state.chain,
+                    history=history,
+                    return_sources=True
                 )
 
-                st.markdown(answer)
-
-                st.session_state.messages.append(
-                    {"role": "assistant", "content": answer}
+            except Exception:
+                st.error(
+                    "Request failed. Check your API key, "
+                    "model availability, quota and connection."
                 )
+                st.stop()
 
-            except Exception as e:
-                st.error(f"Request failed: {e}")
+    # Save the question and answer with their sources.
+    st.session_state.messages.append(
+        {
+            "role": "user",
+            "content": question
+        }
+    )
+
+    st.session_state.messages.append(
+        {
+            "role": "assistant",
+            "content": answer,
+            "sources": docs
+        }
+    )
+
+    st.rerun()
