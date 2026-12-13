@@ -1,8 +1,10 @@
 # AI Study Assistant | Simple RAG with LangChain and Groq
 
-Ask questions about your lecture PDFs and check the answers against the cited pages. The assistant uses retrieval-augmented generation (RAG) to find relevant passages with local Hugging Face embeddings and FAISS. It sends those passages and your question to GPT-OSS 120B through the Groq API.
+Upload lecture PDFs, ask questions and inspect the passages behind each answer. The assistant uses retrieval-augmented generation (RAG) with local Hugging Face embeddings, FAISS and GPT-OSS 120B via Groq.
 
-Use Streamlit to study several lectures together or run the terminal app to test one PDF. Both interfaces share the same retrieval and generation code.
+Ask **“What is CPU scheduling?”** and then **“Explain it with an example.”** The assistant uses up to three previous exchanges to interpret follow-ups. Open **View Retrieved Sources** to compare the answer with the original text and PDF page numbers.
+
+Use Streamlit for one or more PDFs, or the terminal for a single PDF. Both interfaces share the same retrieval and generation code.
 
 ## Files
 
@@ -10,7 +12,7 @@ Use Streamlit to study several lectures together or run the terminal app to test
 | --- | --- |
 | `src/document_loader.py` | Reads each PDF with pypdf, records the filename and page number, and splits the text into chunks. |
 | `src/vector_store.py` | Embeds the chunks, builds an in-memory FAISS index and returns a retriever. |
-| `src/rag.py` | Formats retrieved passages with source labels, builds the prompt and calls Groq through LangChain’s `ChatOpenAI` client. |
+| `src/rag.py` | Keeps source metadata separate from the prompt, builds the prompt and calls Groq through LangChain’s `ChatOpenAI` client. |
 | `app.py` | Handles PDF uploads, document processing and chat in Streamlit. |
 | `main.py` | Accepts a local PDF path and runs a question loop in the terminal. |
 | `.env.example` | Provides a template for local API settings. |
@@ -58,7 +60,7 @@ uv run streamlit run app.py
 1. Open the local URL printed in the terminal.
 2. Select one or more lecture PDFs in **Upload Lectures**.
 3. Click **Process Documents**. The first run downloads the embedding model from Hugging Face.
-4. Ask a question and compare the answer with the cited PDF page.
+4. Ask a question and open **View Retrieved Sources** below the answer to inspect the text, filenames and PDF page numbers.
 
 **Clear Chat** removes the displayed messages and keeps the current index. After changing the files, click **Process Documents** again to rebuild the index and reset the conversation.
 
@@ -68,7 +70,7 @@ uv run streamlit run app.py
 uv run main.py
 ```
 
-Enter the path to one PDF when prompted. Ask questions in the same terminal and type `exit` to quit.
+Enter the path to one PDF. Each answer is followed by the retrieved passages, filenames and page numbers. Type `clear` to reset the conversation while keeping the index, or `exit` to quit.
 
 ## Pipeline
 
@@ -81,32 +83,38 @@ Enter the path to one PDF when prompted. Ask questions in the same terminal and 
 
 ### Answering a question
 
-1. The retriever embeds the question and selects the three closest chunks from the index.
-2. The app adds the filename and page number to each passage and combines them with the question.
-3. The prompt asks GPT-OSS 120B to use only the supplied passages, cite supporting pages and acknowledge missing information.
-4. `StrOutputParser` returns the answer as text for Streamlit or the terminal.
+1. For the first question, FAISS searches using the question alone. On later turns, the app combines the previous user question with the current one and retrieves up to three chunks.
+2. LangChain sends Groq the system instructions, up to three completed question-and-answer pairs, the retrieved text and the current question. The prompt asks the model to use history to understand the question and the retrieved text as evidence.
+3. `StrOutputParser` returns the answer. The app reads filenames and page numbers directly from the retrieved documents’ metadata.
+4. Streamlit stores the chunks alongside each answer in the session. Expand **View Retrieved Sources** under any answer to review its original chunks. The terminal prints them immediately.
+
+The source list shows what the retriever selected. A passage can appear there even when it does not support the answer.
 
 ## Try these questions
 
-These examples use an operating systems lecture on CPU scheduling. Upload your own lecture and adjust the questions to match its content.
+Use a lecture on CPU scheduling and ask the first two questions in sequence.
 
-| Question | What to check |
+| Question or action | What to check |
 | --- | --- |
-| What is CPU scheduling? | The answer explains how a process gets CPU time and cites the lecture. |
-| When can a CPU scheduling decision occur? | Compare the listed process transitions with the slide. |
-| Write three MCQs about the ready queue. Put the answers at the end. | Check each answer against the retrieved passages. |
-| What time is it in New York? | The assistant should acknowledge that the lecture lacks live time information. |
+| What is CPU scheduling? | Compare the explanation with the retrieved pages. |
+| Explain it again in simpler words. | The answer should stay on CPU scheduling. |
+| Write three MCQs about the ready queue. Put the answers at the end. | Check each answer against the source text. |
+| Clear the chat, then ask “What time is it in New York?” | The assistant should acknowledge that the lecture lacks live time information. |
 
 ## Demo
+
+These screenshots show the earlier interface. The current version displays pages in **View Retrieved Sources** below each response.
 
 ### An answer with a page citation
 
 The assistant explains how the scheduler selects a process from the ready queue and cites page 6 of *Lecture 9 CPU Scheduling 1.pdf*.
+
 ![CPU Scheduling Answer](assets/Screenshot%202026-12-12%20232053.png)
 
 ### A question outside the lecture
 
 When asked for the current time in New York, the assistant says it lacks enough information to answer.
+
 ![Out of Scope Question](assets/Screenshot%202026-12-12%20232129.png)
 
 ## Reading the code
@@ -115,21 +123,19 @@ Start with `load_and_split()` in `src/document_loader.py`. Follow the chunks int
 
 ## Validation and limitations
 
-The screenshots show two manual checks with one lecture. They illustrate a cited answer and a response to an unrelated question. Retrieval accuracy across other PDFs remains unmeasured.
+The screenshots document two manual checks on one lecture in the earlier interface. They do not test conversation memory or the new source panel.
 
-- **Check the evidence.** Compare the retrieved context printed in the terminal with the cited PDF page. If the relevant passage is missing, try a more specific question. If it is present, check whether the answer reflects it accurately.
-- **Keep questions self-contained.** Streamlit displays earlier messages, but the model receives only the current question and its retrieved passages.
-- **Ask about one topic at a time.** Three chunks may omit material needed for a whole-lecture summary or quiz.
-- **Check PDF text extraction.** Image-only scans need OCR first. If pypdf reports a missing AES dependency, run `uv add cryptography` and restart the app.
+- **Changing topics** can affect retrieval because the previous question is always included when history exists. Clear the chat before switching subjects.
+- **Long conversations** remain visible in Streamlit, but only the last three completed exchanges reach the model. Restate older details when needed.
+- **Lecture coverage** depends on the three retrieved chunks. Ask about individual topics when a full lecture spans many pages.
+- **Page numbers** count PDF pages starting at 1. Printed slide numbers may differ.
+- **PDF extraction** requires selectable text. Run OCR on image-only scans. If pypdf reports a missing AES dependency, run `uv add cryptography` and restart the app.
 
 ## Privacy
 
-Embedding and retrieval run on the machine hosting the app. Groq receives the question, retrieved passages, filenames and page numbers. The terminal may also display lecture excerpts. Only upload material you have permission to share.
-
+The machine running the app extracts PDF text, generates embeddings and searches the index. Groq receives the current question, retrieved text and up to three previous exchanges. The app keeps filename and page metadata out of the prompt, though those details may appear in lecture text or messages. Only upload material you have permission to share.
 
 ## 👨‍💻 Authors
-
-Developed by:
 
 - [Youssef Eldawey](https://github.com/youssefeldawey0)
 - [Rawan Ibrahim](https://github.com/rawan071)
