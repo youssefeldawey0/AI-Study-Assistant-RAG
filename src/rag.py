@@ -6,7 +6,7 @@ from langchain_openai import ChatOpenAI
 
 
 def create_chain(api_key, model_name):
-    # 6. Define the prompt and connect it to OpenAI GPT-4o mini.
+    # 6. Define the prompt and connect it to GPT-OSS 120B via Groq API.
     prompt = ChatPromptTemplate.from_messages([
         ("system", """You are an AI Study Assistant.
 
@@ -50,5 +50,5 @@ def ask(question, retriever, chain):
 
     print("\nRetrieved context:\n", context)
 
-    # 9. Send the augmented prompt to OpenAI and return the answer.
+    # 9. Send the augmented prompt to Groq and return the answer.
     return chain.invoke({"context": context, "question": question})
